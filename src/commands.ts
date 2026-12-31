@@ -1,21 +1,21 @@
 import { Menu, TAbstractFile, TFile, TFolder } from 'obsidian';
-import type VaultTransferPlugin from './main';
+import type LocalVaultTransferPlugin from './main';
 import { FolderPromptModal, PluginCopyModal, PreviewModal, TargetChoice, TargetChoiceModal, TargetPickerModal } from './modals';
 import { copyPlugin, listInstalledPlugins, planPluginCopies, planPluginRemovals, removePlugins } from './plugins';
 import { TargetVault, targetName, TransferAction } from './settings';
 import { insertLinks, PlannedCopy, transfer } from './transfer';
 import { showNotice } from './utils';
 
-function requireTargets(plugin: VaultTransferPlugin): TargetVault[] | null {
+function requireTargets(plugin: LocalVaultTransferPlugin): TargetVault[] | null {
 	if (plugin.settings.targets.length === 0) {
-		showNotice('Add a target vault first: Settings → Vault Transfer (local).');
+		showNotice('Add a target vault first: Settings → Local Vault Transfer.');
 		return null;
 	}
 	return plugin.settings.targets;
 }
 
 /** Asks which vaults to use and whether to copy or move, remembering both and the preview toggle. */
-async function chooseTargets(plugin: VaultTransferPlugin, items: TAbstractFile[], purpose: 'transfer' | 'link' = 'transfer'): Promise<TargetChoice | null> {
+async function chooseTargets(plugin: LocalVaultTransferPlugin, items: TAbstractFile[], purpose: 'transfer' | 'link' = 'transfer'): Promise<TargetChoice | null> {
 	if (!requireTargets(plugin)) return null;
 	const chosen = await new TargetPickerModal(plugin.app, plugin.settings, items, purpose).ask();
 	if (chosen && chosen.targets.length > 0) {
@@ -25,13 +25,13 @@ async function chooseTargets(plugin: VaultTransferPlugin, items: TAbstractFile[]
 	return chosen && chosen.targets.length > 0 ? chosen : null;
 }
 
-function preview(plugin: VaultTransferPlugin) {
+function preview(plugin: LocalVaultTransferPlugin) {
 	return async (plan: PlannedCopy[], action: TransferAction | null) => {
 		return new PreviewModal(plugin.app, plugin.settings, plan, action).ask();
 	};
 }
 
-export async function transferItems(plugin: VaultTransferPlugin, items: TAbstractFile[]) {
+export async function transferItems(plugin: LocalVaultTransferPlugin, items: TAbstractFile[]) {
 	const chosen = await chooseTargets(plugin, items);
 	if (!chosen) return;
 	await transfer(plugin.app, {
@@ -45,7 +45,7 @@ export async function transferItems(plugin: VaultTransferPlugin, items: TAbstrac
 }
 
 /** No checklist screen on this path, so the preview always shows and offers Copy and Move. */
-async function transferToFolder(plugin: VaultTransferPlugin, items: TAbstractFile[]) {
+async function transferToFolder(plugin: LocalVaultTransferPlugin, items: TAbstractFile[]) {
 	const targets = requireTargets(plugin);
 	if (!targets) return;
 	const target = targets.length === 1 ? targets[0] : await new TargetChoiceModal(plugin.app, targets).ask();
@@ -63,7 +63,7 @@ async function transferToFolder(plugin: VaultTransferPlugin, items: TAbstractFil
 	});
 }
 
-async function copyPlugins(plugin: VaultTransferPlugin) {
+export async function transferPlugins(plugin: LocalVaultTransferPlugin) {
 	if (!requireTargets(plugin)) return;
 	const configDir = plugin.app.vault.configDir;
 	const installed = listInstalledPlugins(plugin.currentVaultPath(), configDir);
@@ -93,11 +93,11 @@ async function copyPlugins(plugin: VaultTransferPlugin) {
 	showNotice(lines.join('\n'));
 }
 
-export function addCommands(plugin: VaultTransferPlugin) {
+export function addCommands(plugin: LocalVaultTransferPlugin) {
 	plugin.addCommand({
-		id: 'copy-plugins-to-vaults',
-		name: 'Copy plugins to other vaults',
-		callback: () => void copyPlugins(plugin),
+		id: 'transfer-plugins-to-vaults',
+		name: 'Transfer plugins to other vaults',
+		callback: () => void transferPlugins(plugin),
 	});
 
 	plugin.addCommand({
@@ -138,7 +138,7 @@ export function addCommands(plugin: VaultTransferPlugin) {
 	});
 }
 
-function addTransferItems(plugin: VaultTransferPlugin, menu: Menu, items: TAbstractFile[]) {
+function addTransferItems(plugin: LocalVaultTransferPlugin, menu: Menu, items: TAbstractFile[]) {
 	const transferable = items.filter((item) => item instanceof TFile || item instanceof TFolder);
 	if (transferable.length === 0) return;
 	menu.addItem((item) => {
@@ -155,7 +155,7 @@ function addTransferItems(plugin: VaultTransferPlugin, menu: Menu, items: TAbstr
 	});
 }
 
-export function addMenuCommands(plugin: VaultTransferPlugin) {
+export function addMenuCommands(plugin: LocalVaultTransferPlugin) {
 	plugin.registerEvent(plugin.app.workspace.on('file-menu', (menu, file) => addTransferItems(plugin, menu, [file])));
 	plugin.registerEvent(plugin.app.workspace.on('files-menu', (menu, files) => addTransferItems(plugin, menu, files)));
 }
