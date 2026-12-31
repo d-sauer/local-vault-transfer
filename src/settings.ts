@@ -2,7 +2,7 @@ import { existsSync } from 'fs';
 import { homedir } from 'os';
 import { posix as path } from 'path';
 import { App, FuzzySuggestModal, normalizePath, PluginSettingTab, SettingDefinitionItem } from 'obsidian';
-import type LocalVaultsTransferPlugin from './main';
+import type LocalVaultTransferPlugin from './main';
 import { listKnownVaults } from './vaults';
 import { showNotice } from './utils';
 
@@ -15,7 +15,7 @@ export interface TargetVault {
 
 export type TransferAction = 'copy' | 'move';
 
-export interface LocalVaultsTransferSettings {
+export interface LocalVaultTransferSettings {
 	targets: TargetVault[];
 	/** Paths of the targets ticked last time, so the picker starts with them. */
 	lastSelected: string[];
@@ -32,7 +32,7 @@ export interface LocalVaultsTransferSettings {
 
 export type PluginSort = 'name' | 'updated';
 
-export const DEFAULT_SETTINGS: LocalVaultsTransferSettings = {
+export const DEFAULT_SETTINGS: LocalVaultTransferSettings = {
 	targets: [],
 	lastSelected: [],
 	tagToAssign: '',
@@ -44,8 +44,8 @@ export const DEFAULT_SETTINGS: LocalVaultsTransferSettings = {
 };
 
 /** Settings saved by 1.3.0 had one output vault and folder; carry them over as the first target. */
-export function migrateSettings(saved: Record<string, unknown> | null): LocalVaultsTransferSettings {
-	const settings: LocalVaultsTransferSettings = Object.assign({}, DEFAULT_SETTINGS, saved);
+export function migrateSettings(saved: Record<string, unknown> | null): LocalVaultTransferSettings {
+	const settings: LocalVaultTransferSettings = Object.assign({}, DEFAULT_SETTINGS, saved);
 	const legacyVault = typeof saved?.outputVault === 'string' ? saved.outputVault.trim() : '';
 	if (settings.targets.length === 0 && legacyVault !== '') {
 		const legacyFolder = typeof saved?.outputFolder === 'string' ? saved.outputFolder : '';
@@ -116,7 +116,7 @@ type ToggleKey = 'addSourceInfo' | 'overwrite';
 export class SettingTab extends PluginSettingTab {
 	constructor(
 		app: App,
-		private plugin: LocalVaultsTransferPlugin,
+		private plugin: LocalVaultTransferPlugin,
 	) {
 		super(app, plugin);
 	}

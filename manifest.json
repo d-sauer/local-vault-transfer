@@ -1,6 +1,6 @@
 {
-	"id": "local-vaults-transfer",
-	"name": "Local Vaults Transfer",
+	"id": "local-vault-transfer",
+	"name": "Local Vault Transfer",
 	"version": "3.0.0",
 	"minAppVersion": "1.13.0",
 	"description": "Move or copy notes, folders and their attachments, and plugins, into other vaults on this computer.",

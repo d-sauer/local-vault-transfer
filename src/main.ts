@@ -1,9 +1,9 @@
 import { FileSystemAdapter, Menu, Plugin } from 'obsidian';
 import { addCommands, addMenuCommands, transferItems, transferPlugins } from './commands';
-import { migrateSettings, SettingTab, unixNormalizePath, LocalVaultsTransferSettings } from './settings';
+import { migrateSettings, SettingTab, unixNormalizePath, LocalVaultTransferSettings } from './settings';
 
-export default class LocalVaultsTransferPlugin extends Plugin {
-	settings!: LocalVaultsTransferSettings;
+export default class LocalVaultTransferPlugin extends Plugin {
+	settings!: LocalVaultTransferSettings;
 
 	async onload() {
 		await this.loadSettings();

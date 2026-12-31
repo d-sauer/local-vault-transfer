@@ -1,4 +1,4 @@
-# Local Vaults Transfer
+# Local Vault Transfer
 
 Move or copy notes, folders and their attachments into other vaults on the same computer, and keep the community plugins of those vaults up to date from this one.
 
@@ -11,7 +11,7 @@ Desktop only. It reads and writes files in the other vaults you add in its setti
 
 ## How to use
 
-1. Under Settings → Local Vaults Transfer, add your target vaults with **+**. The list offers every vault Obsidian knows on this computer, or you can paste a path.
+1. Under Settings → Local Vault Transfer, add your target vaults with **+**. The list offers every vault Obsidian knows on this computer, or you can paste a path.
 2. Right-click a note, a folder or a multi-selection and choose **Transfer to other vaults…**, click the ribbon icon and choose **Transfer current note…**, or run **Transfer current note to other vaults** from the command palette.
 3. Tick the vaults to send to, then press **Move** or **Copy**. The vaults are remembered.
    - Keyboard: ↑/↓ move the highlight (styled like the active file in the file explorer), Space toggles, Enter moves, C copies, Esc cancels.
@@ -59,15 +59,15 @@ Nothing is sent over the network.
 
 ## Install
 
-From Obsidian: Settings → Community plugins → Browse, search for "Local Vaults Transfer" (once it is listed).
+From Obsidian: Settings → Community plugins → Browse, search for "Local Vault Transfer" (once it is listed).
 
-By hand: download `main.js`, `manifest.json` and `styles.css` from the latest [release](https://github.com/d-sauer/local-vaults-transfer/releases) into `<your vault>/.obsidian/plugins/local-vaults-transfer/`, then enable "Local Vaults Transfer" under Settings → Community plugins.
+By hand: download `main.js`, `manifest.json` and `styles.css` from the latest [release](https://github.com/d-sauer/local-vault-transfer/releases) into `<your vault>/.obsidian/plugins/local-vault-transfer/`, then enable "Local Vault Transfer" under Settings → Community plugins.
 
 ## Build
 
 1. `npm install`
 2. `npm run build` (or `npm run dev` to rebuild on every change)
-3. Copy or symlink `main.js`, `manifest.json` and `styles.css` into `<your vault>/.obsidian/plugins/local-vaults-transfer/`.
+3. Copy or symlink `main.js`, `manifest.json` and `styles.css` into `<your vault>/.obsidian/plugins/local-vault-transfer/`.
 
 `npm run lint` runs Obsidian's official plugin lint rules.
 

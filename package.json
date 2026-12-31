@@ -1,5 +1,5 @@
 {
-	"name": "local-vaults-transfer",
+	"name": "local-vault-transfer",
 	"version": "3.0.0",
 	"description": "Move or copy notes, folders and their attachments, and plugins, into other vaults on this computer.",
 	"main": "main.js",

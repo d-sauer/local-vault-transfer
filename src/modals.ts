@@ -1,5 +1,5 @@
 import { App, ButtonComponent, FuzzySuggestModal, Modal, Scope, Setting, TAbstractFile, ToggleComponent } from 'obsidian';
-import { normalizeFolder, TargetVault, targetName, TransferAction, LocalVaultsTransferSettings } from './settings';
+import { normalizeFolder, TargetVault, targetName, TransferAction, LocalVaultTransferSettings } from './settings';
 import type { PlannedCopy } from './transfer';
 import { describePluginCopy, formatUpdated, InstalledPlugin, PluginCopy, PluginRemoval, sortPlugins } from './plugins';
 import { listVaultFolders } from './vaults';
@@ -129,13 +129,13 @@ abstract class PromiseModal<R> extends Modal {
 	}
 }
 
-function tagNote(settings: LocalVaultsTransferSettings): string {
+function tagNote(settings: LocalVaultTransferSettings): string {
 	const tag = settings.tagToAssign.trim();
 	return tag !== '' ? `, tagged “${tag}”` : '';
 }
 
 /** One sentence per action saying what happens to the original, so the buttons never surprise. */
-function actionNote(settings: LocalVaultsTransferSettings, action: TransferAction): string {
+function actionNote(settings: LocalVaultTransferSettings, action: TransferAction): string {
 	if (action === 'copy') return `Copy: the original stays here${tagNote(settings)}.`;
 	return 'Move: the original goes to the trash once every chosen vault has a copy.';
 }
@@ -194,7 +194,7 @@ type ButtonHandle = { setDisabled: (disabled: boolean) => unknown };
  * Move and Copy buttons (or a single confirm button for `only`). Enter is Move, the usual case;
  * C copies and M moves; Esc and the close button cancel.
  */
-function addActionButtons(modal: Modal, settings: LocalVaultsTransferSettings, run: (action: TransferAction) => void, only: TransferAction | null): ButtonHandle[] {
+function addActionButtons(modal: Modal, settings: LocalVaultTransferSettings, run: (action: TransferAction) => void, only: TransferAction | null): ButtonHandle[] {
 	const actions: TransferAction[] = only ? [only] : ['move', 'copy'];
 	const preferred = only ?? 'move';
 	const buttons: ButtonComponent[] = [];
@@ -258,7 +258,7 @@ export class TargetPickerModal extends PromiseModal<TargetChoice> {
 
 	constructor(
 		app: App,
-		private settings: LocalVaultsTransferSettings,
+		private settings: LocalVaultTransferSettings,
 		private items: TAbstractFile[],
 		private purpose: 'transfer' | 'link' = 'transfer',
 	) {
@@ -332,7 +332,7 @@ export class TargetPickerModal extends PromiseModal<TargetChoice> {
 export class PreviewModal extends PromiseModal<TransferAction> {
 	constructor(
 		app: App,
-		private settings: LocalVaultsTransferSettings,
+		private settings: LocalVaultTransferSettings,
 		private plan: PlannedCopy[],
 		/** The action chosen on the previous screen; null lets this screen offer both. */
 		private action: TransferAction | null,
@@ -418,7 +418,7 @@ export class PluginCopyModal extends PromiseModal<PluginChanges> {
 
 	constructor(
 		app: App,
-		private settings: LocalVaultsTransferSettings,
+		private settings: LocalVaultTransferSettings,
 		private plugins: InstalledPlugin[],
 		private plan: (plugins: InstalledPlugin[], targets: TargetVault[]) => PluginCopy[],
 		private planRemovals: (keep: Set<string>, targets: TargetVault[]) => PluginRemoval[],
