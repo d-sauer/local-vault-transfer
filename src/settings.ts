@@ -2,7 +2,7 @@ import { existsSync } from 'fs';
 import { homedir } from 'os';
 import { posix as path } from 'path';
 import { App, FuzzySuggestModal, normalizePath, PluginSettingTab, SettingDefinitionItem } from 'obsidian';
-import type VaultTransferPlugin from './main';
+import type LocalVaultsTransferPlugin from './main';
 import { listKnownVaults } from './vaults';
 import { showNotice } from './utils';
 
@@ -15,24 +15,24 @@ export interface TargetVault {
 
 export type TransferAction = 'copy' | 'move';
 
-export interface VaultTransferSettings {
+export interface LocalVaultsTransferSettings {
 	targets: TargetVault[];
 	/** Paths of the targets ticked last time, so the picker starts with them. */
 	lastSelected: string[];
 	tagToAssign: string;
 	addSourceInfo: boolean;
 	overwrite: boolean; //if set to false => skip file if it already exists
-	/** Plugin ids ticked last time in "Copy plugins to other vaults". */
+	/** Plugin ids ticked last time in "Transfer plugins to other vaults". */
 	lastPlugins: string[];
 	/** Last state of the transfer screen's preview toggle. */
 	preview: boolean;
-	/** Order of the plugin lists in "Copy plugins to other vaults". */
+	/** Order of the plugin lists in "Transfer plugins to other vaults". */
 	pluginSort: PluginSort;
 }
 
 export type PluginSort = 'name' | 'updated';
 
-export const DEFAULT_SETTINGS: VaultTransferSettings = {
+export const DEFAULT_SETTINGS: LocalVaultsTransferSettings = {
 	targets: [],
 	lastSelected: [],
 	tagToAssign: '',
@@ -44,8 +44,8 @@ export const DEFAULT_SETTINGS: VaultTransferSettings = {
 };
 
 /** Settings saved by 1.3.0 had one output vault and folder; carry them over as the first target. */
-export function migrateSettings(saved: Record<string, unknown> | null): VaultTransferSettings {
-	const settings: VaultTransferSettings = Object.assign({}, DEFAULT_SETTINGS, saved);
+export function migrateSettings(saved: Record<string, unknown> | null): LocalVaultsTransferSettings {
+	const settings: LocalVaultsTransferSettings = Object.assign({}, DEFAULT_SETTINGS, saved);
 	const legacyVault = typeof saved?.outputVault === 'string' ? saved.outputVault.trim() : '';
 	if (settings.targets.length === 0 && legacyVault !== '') {
 		const legacyFolder = typeof saved?.outputFolder === 'string' ? saved.outputFolder : '';
@@ -116,7 +116,7 @@ type ToggleKey = 'addSourceInfo' | 'overwrite';
 export class SettingTab extends PluginSettingTab {
 	constructor(
 		app: App,
-		private plugin: VaultTransferPlugin,
+		private plugin: LocalVaultsTransferPlugin,
 	) {
 		super(app, plugin);
 	}

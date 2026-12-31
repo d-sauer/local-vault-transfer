@@ -1,10 +1,10 @@
 {
-	"id": "vault-transfer-local",
-	"name": "Vault Transfer (local)",
-	"version": "2.6.0",
+	"id": "local-vaults-transfer",
+	"name": "Local Vaults Transfer",
+	"version": "3.0.0",
 	"minAppVersion": "1.13.0",
-	"description": "Copies notes, folders and their attachments into one or more other vaults.",
-	"author": "ImaginaryProgramming",
-	"authorUrl": "https://github.com/ImaginaryProgramming",
+	"description": "Move or copy notes, folders and their attachments, and plugins, into other vaults on this computer.",
+	"author": "d-sauer",
+	"authorUrl": "https://github.com/d-sauer",
 	"isDesktopOnly": true
 }

@@ -2,7 +2,7 @@ import { existsSync } from 'fs';
 import { access, copyFile, mkdir, writeFile } from 'fs/promises';
 import { posix as path } from 'path';
 import { App, Editor, FileSystemAdapter, parseYaml, stringifyYaml, TAbstractFile, TFile, TFolder } from 'obsidian';
-import { normalizeFolder, TargetVault, targetName, TransferAction, VaultTransferSettings } from './settings';
+import { normalizeFolder, TargetVault, targetName, TransferAction, LocalVaultsTransferSettings } from './settings';
 import { buildVaultLink, normalizeTags, showNotice } from './utils';
 import { attachmentFolderFor, isDirectory, matchFolder, readAttachmentSetting } from './vaults';
 
@@ -14,7 +14,7 @@ export type FolderPrompt = (target: TargetVault, item: TAbstractFile) => Promise
 export interface TransferRequest {
 	items: TAbstractFile[];
 	targets: TargetVault[];
-	settings: VaultTransferSettings;
+	settings: LocalVaultsTransferSettings;
 	askFolder: FolderPrompt;
 	/** A folder the user already picked, used for every target instead of looking one up. */
 	fixedFolder?: string;
@@ -96,7 +96,7 @@ const FRONTMATTER = /^---\r?\n([\s\S]*?)\r?\n?---[ \t]*(\r?\n|$)/;
  * The note text as written into a target: adds the source properties and drops the tag that marks
  * the original as transferred, so a note sent again does not carry it into the other vault.
  */
-export function prepareCopy(content: string, sourceVault: string, sourcePath: string, settings: VaultTransferSettings, today: string): string {
+export function prepareCopy(content: string, sourceVault: string, sourcePath: string, settings: LocalVaultsTransferSettings, today: string): string {
 	const tag = settings.tagToAssign.trim();
 	if (!settings.addSourceInfo && tag === '') return content;
 
@@ -220,7 +220,7 @@ export async function planTransfer(app: App, request: TransferRequest): Promise<
 export async function transfer(app: App, request: TransferRequest): Promise<void> {
 	const adapter = app.vault.adapter;
 	if (!(adapter instanceof FileSystemAdapter)) {
-		showNotice('Error: Vault Transfer only works with a vault stored on the local file system.');
+		showNotice('Error: Local Vaults Transfer only works with a vault stored on the local file system.');
 		return;
 	}
 	const missing = request.targets.filter((target) => !isDirectory(target.path));

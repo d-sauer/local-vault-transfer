@@ -1,10 +1,9 @@
-import { FileSystemAdapter, Plugin } from 'obsidian';
-import { addCommands, addMenuCommands, transferItems } from './commands';
-import { showNotice } from './utils';
-import { migrateSettings, SettingTab, unixNormalizePath, VaultTransferSettings } from './settings';
+import { FileSystemAdapter, Menu, Plugin } from 'obsidian';
+import { addCommands, addMenuCommands, transferItems, transferPlugins } from './commands';
+import { migrateSettings, SettingTab, unixNormalizePath, LocalVaultsTransferSettings } from './settings';
 
-export default class VaultTransferPlugin extends Plugin {
-	settings!: VaultTransferSettings;
+export default class LocalVaultsTransferPlugin extends Plugin {
+	settings!: LocalVaultsTransferSettings;
 
 	async onload() {
 		await this.loadSettings();
@@ -12,10 +11,26 @@ export default class VaultTransferPlugin extends Plugin {
 		addCommands(this);
 		addMenuCommands(this);
 
-		this.addRibbonIcon('folder-output', 'Transfer current note to other vaults', () => {
+		// Notes are the usual transfer, so they come first; plugins are the second kind.
+		this.addRibbonIcon('folder-output', 'Transfer to other vaults', (event) => {
 			const file = this.app.workspace.getActiveFile();
-			if (file) void transferItems(this, [file]);
-			else showNotice('Open a note to transfer it.');
+			new Menu()
+				.addItem((item) =>
+					item
+						.setTitle('Transfer current note…')
+						.setIcon('file-output')
+						.setDisabled(!file)
+						.onClick(() => {
+							if (file) void transferItems(this, [file]);
+						}),
+				)
+				.addItem((item) =>
+					item
+						.setTitle('Transfer plugins…')
+						.setIcon('puzzle')
+						.onClick(() => void transferPlugins(this)),
+				)
+				.showAtMouseEvent(event);
 		});
 
 		this.addSettingTab(new SettingTab(this.app, this));

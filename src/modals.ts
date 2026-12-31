@@ -1,5 +1,5 @@
 import { App, ButtonComponent, FuzzySuggestModal, Modal, Scope, Setting, TAbstractFile, ToggleComponent } from 'obsidian';
-import { normalizeFolder, TargetVault, targetName, TransferAction, VaultTransferSettings } from './settings';
+import { normalizeFolder, TargetVault, targetName, TransferAction, LocalVaultsTransferSettings } from './settings';
 import type { PlannedCopy } from './transfer';
 import { describePluginCopy, formatUpdated, InstalledPlugin, PluginCopy, PluginRemoval, sortPlugins } from './plugins';
 import { listVaultFolders } from './vaults';
@@ -129,13 +129,13 @@ abstract class PromiseModal<R> extends Modal {
 	}
 }
 
-function tagNote(settings: VaultTransferSettings): string {
+function tagNote(settings: LocalVaultsTransferSettings): string {
 	const tag = settings.tagToAssign.trim();
 	return tag !== '' ? `, tagged “${tag}”` : '';
 }
 
 /** One sentence per action saying what happens to the original, so the buttons never surprise. */
-function actionNote(settings: VaultTransferSettings, action: TransferAction): string {
+function actionNote(settings: LocalVaultsTransferSettings, action: TransferAction): string {
 	if (action === 'copy') return `Copy: the original stays here${tagNote(settings)}.`;
 	return 'Move: the original goes to the trash once every chosen vault has a copy.';
 }
@@ -159,7 +159,6 @@ class ToggleRows {
 		// A real click runs the toggle's own change handler, exactly like the mouse would.
 		const flip = () => {
 			this.rows[this.index]?.toggle.toggleEl.click();
-			this.sync();
 			return false;
 		};
 		scope.register([], ' ', flip);
@@ -168,20 +167,11 @@ class ToggleRows {
 
 	add(setting: Setting, toggle: ToggleComponent) {
 		const position = this.rows.length;
-		setting.settingEl.addClass('vault-transfer-row');
+		setting.settingEl.addClass('lvt-row');
 		setting.settingEl.addEventListener('mouseenter', () => this.highlight(position));
-		setting.settingEl.addEventListener('click', () => {
-			this.highlight(position);
-			this.sync();
-		});
+		setting.settingEl.addEventListener('click', () => this.highlight(position));
 		this.rows.push({ el: setting.settingEl, toggle });
 		if (position === 0) this.highlight(0);
-		this.sync();
-	}
-
-	/** Marks rows whose toggle is on, so a ticked vault reads as ticked in any theme. */
-	sync() {
-		for (const row of this.rows) row.el.toggleClass('is-checked', row.toggle.getValue());
 	}
 
 	private move(delta: number): false {
@@ -204,12 +194,12 @@ type ButtonHandle = { setDisabled: (disabled: boolean) => unknown };
  * Move and Copy buttons (or a single confirm button for `only`). Enter is Move, the usual case;
  * C copies and M moves; Esc and the close button cancel.
  */
-function addActionButtons(modal: Modal, settings: VaultTransferSettings, run: (action: TransferAction) => void, only: TransferAction | null): ButtonHandle[] {
+function addActionButtons(modal: Modal, settings: LocalVaultsTransferSettings, run: (action: TransferAction) => void, only: TransferAction | null): ButtonHandle[] {
 	const actions: TransferAction[] = only ? [only] : ['move', 'copy'];
 	const preferred = only ?? 'move';
 	const buttons: ButtonComponent[] = [];
 	const enabled = () => buttons.length > 0 && !buttons[0]?.buttonEl.disabled;
-	const row = new Setting(modal.contentEl).setClass('vault-transfer-buttons');
+	const row = new Setting(modal.contentEl).setClass('lvt-buttons');
 	if (only) row.addButton((button) => button.setButtonText('Cancel').onClick(() => modal.close()));
 	for (const action of actions) {
 		row.addButton((button) => {
@@ -218,7 +208,7 @@ function addActionButtons(modal: Modal, settings: VaultTransferSettings, run: (a
 			if (action === preferred) button.setCta();
 		});
 	}
-	const hint = modal.contentEl.createDiv({ cls: 'vault-transfer-keys' });
+	const hint = modal.contentEl.createDiv({ cls: 'lvt-keys' });
 	const keys: [string, string][] = [
 		['↑↓', 'navigate'],
 		['space', 'toggle'],
@@ -227,7 +217,7 @@ function addActionButtons(modal: Modal, settings: VaultTransferSettings, run: (a
 	if (!only) keys.push([preferred === 'copy' ? 'M' : 'C', preferred === 'copy' ? 'move' : 'copy']);
 	keys.push(['esc', 'cancel']);
 	for (const [key, purpose] of keys) {
-		const item = hint.createSpan({ cls: 'vault-transfer-key' });
+		const item = hint.createSpan({ cls: 'lvt-key' });
 		item.createEl('kbd', { text: key });
 		item.appendText(` ${purpose}`);
 	}
@@ -268,7 +258,7 @@ export class TargetPickerModal extends PromiseModal<TargetChoice> {
 
 	constructor(
 		app: App,
-		private settings: VaultTransferSettings,
+		private settings: LocalVaultsTransferSettings,
 		private items: TAbstractFile[],
 		private purpose: 'transfer' | 'link' = 'transfer',
 	) {
@@ -280,12 +270,12 @@ export class TargetPickerModal extends PromiseModal<TargetChoice> {
 
 	onOpen() {
 		const { contentEl, settings } = this;
-		this.modalEl.addClass('vault-transfer-picker');
+		this.modalEl.addClass('lvt-picker');
 		const subject = this.items.length === 1 && this.items[0] ? describeItem(this.items[0]) : `${this.items.length} items`;
 		this.setTitle(this.purpose === 'link' ? `Link ${subject} to…` : `Transfer ${subject} to…`);
 
 		const rows = new ToggleRows(this.scope);
-		const list = contentEl.createDiv({ cls: 'vault-transfer-targets' });
+		const list = contentEl.createDiv({ cls: 'lvt-targets' });
 		let buttons: ButtonHandle[] = [];
 		const refresh = () => buttons.forEach((button) => button.setDisabled(this.chosen.size === 0));
 
@@ -311,7 +301,7 @@ export class TargetPickerModal extends PromiseModal<TargetChoice> {
 				});
 				rows.add(preview, toggle);
 			});
-			const notes = contentEl.createDiv({ cls: 'vault-transfer-hint' });
+			const notes = contentEl.createDiv({ cls: 'lvt-hint' });
 			notes.createDiv({ text: actionNote(settings, 'copy') });
 			notes.createDiv({ text: actionNote(settings, 'move') });
 		}
@@ -321,7 +311,7 @@ export class TargetPickerModal extends PromiseModal<TargetChoice> {
 			this.close();
 		};
 		if (this.purpose === 'link') {
-			const row = new Setting(contentEl).setClass('vault-transfer-buttons');
+			const row = new Setting(contentEl).setClass('lvt-buttons');
 			row.addButton((button) => button.setButtonText('Cancel').onClick(() => this.close()));
 			row.addButton((button) => {
 				buttons = [button];
@@ -342,7 +332,7 @@ export class TargetPickerModal extends PromiseModal<TargetChoice> {
 export class PreviewModal extends PromiseModal<TransferAction> {
 	constructor(
 		app: App,
-		private settings: VaultTransferSettings,
+		private settings: LocalVaultsTransferSettings,
 		private plan: PlannedCopy[],
 		/** The action chosen on the previous screen; null lets this screen offer both. */
 		private action: TransferAction | null,
@@ -357,42 +347,42 @@ export class PreviewModal extends PromiseModal<TransferAction> {
 
 	onOpen() {
 		const { contentEl, settings, plan, action } = this;
-		this.modalEl.addClass('vault-transfer-preview');
+		this.modalEl.addClass('lvt-preview');
 		this.setTitle(action === 'copy' ? 'Preview copy' : action === 'move' ? 'Preview move' : 'Preview transfer');
 
 		const targets = [...new Set(plan.map((planned) => planned.target))];
-		const body = contentEl.createDiv({ cls: 'vault-transfer-preview-body' });
+		const body = contentEl.createDiv({ cls: 'lvt-preview-body' });
 		for (const target of targets) {
 			const rows = plan.filter((planned) => planned.target === target);
-			const section = body.createDiv({ cls: 'vault-transfer-preview-vault' });
-			const header = section.createDiv({ cls: 'vault-transfer-preview-header' });
-			header.createSpan({ text: targetName(target), cls: 'vault-transfer-preview-name' });
+			const section = body.createDiv({ cls: 'lvt-preview-vault' });
+			const header = section.createDiv({ cls: 'lvt-preview-header' });
+			header.createSpan({ text: targetName(target), cls: 'lvt-preview-name' });
 			const conflicts = rows.filter((planned) => planned.exists).length;
 			header.createSpan({
 				text: `${rows.length} file${rows.length === 1 ? '' : 's'}${conflicts > 0 ? ` · ${conflicts} already there` : ''}`,
-				cls: 'vault-transfer-preview-count',
+				cls: 'lvt-preview-count',
 			});
 
 			for (const planned of rows) {
-				const row = section.createDiv({ cls: 'vault-transfer-preview-row' });
+				const row = section.createDiv({ cls: 'lvt-preview-row' });
 				if (planned.pathInVault === null) {
-					row.createSpan({ text: planned.file.path, cls: 'vault-transfer-preview-path' });
-					row.createSpan({ text: 'vault skipped', cls: 'vault-transfer-badge is-skip' });
+					row.createSpan({ text: planned.file.path, cls: 'lvt-preview-path' });
+					row.createSpan({ text: 'vault skipped', cls: 'lvt-badge is-skip' });
 					continue;
 				}
-				row.createSpan({ text: planned.pathInVault, cls: 'vault-transfer-preview-path' });
+				row.createSpan({ text: planned.pathInVault, cls: 'lvt-preview-path' });
 				const status = this.status(planned.exists);
-				row.createSpan({ text: status.text, cls: `vault-transfer-badge ${status.cls}` });
+				row.createSpan({ text: status.text, cls: `lvt-badge ${status.cls}` });
 				for (const attachment of planned.attachments) {
-					const sub = section.createDiv({ cls: 'vault-transfer-preview-row is-attachment' });
-					sub.createSpan({ text: `↳ ${attachment.pathInVault}`, cls: 'vault-transfer-preview-path' });
+					const sub = section.createDiv({ cls: 'lvt-preview-row is-attachment' });
+					sub.createSpan({ text: `↳ ${attachment.pathInVault}`, cls: 'lvt-preview-path' });
 					const attachmentStatus = this.status(attachment.exists);
-					sub.createSpan({ text: attachmentStatus.text, cls: `vault-transfer-badge ${attachmentStatus.cls}` });
+					sub.createSpan({ text: attachmentStatus.text, cls: `lvt-badge ${attachmentStatus.cls}` });
 				}
 			}
 		}
 
-		const notes = contentEl.createDiv({ cls: 'vault-transfer-hint' });
+		const notes = contentEl.createDiv({ cls: 'lvt-hint' });
 		for (const shown of action ? [action] : (['copy', 'move'] as TransferAction[])) {
 			notes.createDiv({ text: actionNote(settings, shown) });
 		}
@@ -428,7 +418,7 @@ export class PluginCopyModal extends PromiseModal<PluginChanges> {
 
 	constructor(
 		app: App,
-		private settings: VaultTransferSettings,
+		private settings: LocalVaultsTransferSettings,
 		private plugins: InstalledPlugin[],
 		private plan: (plugins: InstalledPlugin[], targets: TargetVault[]) => PluginCopy[],
 		private planRemovals: (keep: Set<string>, targets: TargetVault[]) => PluginRemoval[],
@@ -443,7 +433,7 @@ export class PluginCopyModal extends PromiseModal<PluginChanges> {
 	}
 
 	onOpen() {
-		this.modalEl.addClass('vault-transfer-picker', 'vault-transfer-plugins');
+		this.modalEl.addClass('lvt-picker', 'lvt-plugins');
 		this.scope.register([], 'ArrowRight', () => {
 			this.stepTab?.(1);
 			return this.stepTab === null;
@@ -459,10 +449,10 @@ export class PluginCopyModal extends PromiseModal<PluginChanges> {
 		const { contentEl, settings } = this;
 		this.stepTab = null;
 		contentEl.empty();
-		this.setTitle('Copy plugins to other vaults');
+		this.setTitle('Transfer plugins to other vaults');
 		contentEl.createEl('p', {
 			text: 'Only the plugin files are copied. Settings and data (data.json) stay in this vault, and nothing is turned on or off in the target.',
-			cls: 'vault-transfer-hint',
+			cls: 'lvt-hint',
 		});
 
 		let next: { setDisabled: (disabled: boolean) => unknown } | null = null;
@@ -504,11 +494,11 @@ export class PluginCopyModal extends PromiseModal<PluginChanges> {
 			)
 			.addButton((button) => button.setButtonText('All').setTooltip('Tick every plugin shown').onClick(() => tickShown(true)))
 			.addButton((button) => button.setButtonText('None').setTooltip('Untick every plugin shown').onClick(() => tickShown(false)));
-		const pluginList = contentEl.createDiv({ cls: 'vault-transfer-targets vault-transfer-scroll' });
+		const pluginList = contentEl.createDiv({ cls: 'lvt-targets lvt-scroll' });
 		const renderPlugins = () => {
 			pluginList.empty();
 			const shown = shownPlugins();
-			if (shown.length === 0) pluginList.createEl('p', { text: this.plugins.length === 0 ? 'No community plugins installed in this vault.' : 'No plugin matches.', cls: 'vault-transfer-hint' });
+			if (shown.length === 0) pluginList.createEl('p', { text: this.plugins.length === 0 ? 'No community plugins installed in this vault.' : 'No plugin matches.', cls: 'lvt-hint' });
 			for (const plugin of shown) {
 				new Setting(pluginList)
 					.setName(plugin.name)
@@ -525,7 +515,7 @@ export class PluginCopyModal extends PromiseModal<PluginChanges> {
 		renderPlugins();
 
 		new Setting(contentEl).setName('Target vaults').setHeading();
-		const targetList = contentEl.createDiv({ cls: 'vault-transfer-targets' });
+		const targetList = contentEl.createDiv({ cls: 'lvt-targets' });
 		for (const target of settings.targets) {
 			new Setting(targetList)
 				.setName(targetName(target))
@@ -542,7 +532,7 @@ export class PluginCopyModal extends PromiseModal<PluginChanges> {
 		new Setting(contentEl)
 			.setName('Remove other plugins from target vaults')
 			.setDesc('Destructive. Plugins in the chosen vaults that are not ticked above are moved to that vault\'s .trash, with their settings. Plugins you are copying stay as they are. You confirm every removal on the next screen.')
-			.setClass('vault-transfer-danger')
+			.setClass('lvt-danger')
 			.addToggle((toggle) =>
 				toggle.setValue(this.removeOthers).onChange((value) => {
 					this.removeOthers = value;
@@ -550,7 +540,7 @@ export class PluginCopyModal extends PromiseModal<PluginChanges> {
 			);
 
 		new Setting(contentEl)
-			.setClass('vault-transfer-buttons')
+			.setClass('lvt-buttons')
 			.addButton((button) => button.setButtonText('Cancel').onClick(() => this.close()))
 			.addButton((button) => {
 				next = button;
@@ -574,8 +564,8 @@ export class PluginCopyModal extends PromiseModal<PluginChanges> {
 
 		contentEl.empty();
 		this.setTitle('Review plugin changes');
-		const tabBar = contentEl.createDiv({ cls: 'vault-transfer-tabs' });
-		const body = contentEl.createDiv({ cls: 'vault-transfer-preview-body' });
+		const tabBar = contentEl.createDiv({ cls: 'lvt-tabs' });
+		const body = contentEl.createDiv({ cls: 'lvt-preview-body' });
 		let confirm: { setDisabled: (disabled: boolean) => unknown } | null = null;
 		let confirmButton: ButtonComponent | null = null;
 		const tabRefreshers: (() => void)[] = [];
@@ -605,8 +595,8 @@ export class PluginCopyModal extends PromiseModal<PluginChanges> {
 				all?.setValue(items.length > 0 && items.every((item) => chosen.has(item)));
 				syncing = false;
 			};
-			const header = new Setting(parent).setName(title).setHeading().setClass('vault-transfer-group-header');
-			if (danger) header.settingEl.addClass('vault-transfer-danger');
+			const header = new Setting(parent).setName(title).setHeading().setClass('lvt-group-header');
+			if (danger) header.settingEl.addClass('lvt-danger');
 			if (items.length === 0) {
 				header.setDesc('Nothing here.');
 				return;
@@ -650,7 +640,7 @@ export class PluginCopyModal extends PromiseModal<PluginChanges> {
 		targets.forEach((target, index) => {
 			const copies = sortPlugins(plan.filter((copy) => copy.target === target), settings.pluginSort, (copy) => copy.plugin);
 			const targetRemovals = sortPlugins(removals.filter((removal) => removal.target === target), settings.pluginSort, (removal) => removal.plugin);
-			const tab = tabBar.createEl('button', { cls: 'vault-transfer-tab' });
+			const tab = tabBar.createEl('button', { cls: 'lvt-tab' });
 			tab.addEventListener('click', () => show(index));
 			tabs.push(tab);
 			tabRefreshers.push(() => {
@@ -659,10 +649,10 @@ export class PluginCopyModal extends PromiseModal<PluginChanges> {
 				tab.setText(`${targetName(target)} · ${copying} copy${this.removeOthers ? ` · ${removingHere} remove` : ''}`);
 			});
 
-			const panel = body.createDiv({ cls: 'vault-transfer-preview-vault' });
+			const panel = body.createDiv({ cls: 'lvt-preview-vault' });
 			panels.push(panel);
 			addGroup(panel, `Copy to ${targetName(target)}`, copies, selected, (copy, setting) =>
-				setting.setName(copy.plugin.name).setDesc(describePluginCopy(copy)).setClass(`vault-transfer-plugin-${copy.status}`),
+				setting.setName(copy.plugin.name).setDesc(describePluginCopy(copy)).setClass(`lvt-plugin-${copy.status}`),
 			);
 			if (this.removeOthers) {
 				addGroup(
@@ -675,7 +665,7 @@ export class PluginCopyModal extends PromiseModal<PluginChanges> {
 						setting
 							.setName(removal.plugin.name)
 							.setDesc(`${removal.plugin.id} · ${removal.plugin.version} · updated ${formatUpdated(removal.plugin.updated)}${isSelf ? ' · this plugin, kept unless you tick it' : ''}`)
-							.setClass('vault-transfer-plugin-remove');
+							.setClass('lvt-plugin-remove');
 					},
 					true,
 				);
@@ -691,11 +681,11 @@ export class PluginCopyModal extends PromiseModal<PluginChanges> {
 			text: removals.length > 0
 				? 'Removed plugins go to each vault\'s .trash folder, so you can restore them. If a target vault is open in another window, reload it afterwards.'
 				: 'If a target vault is open in another window, reload it to load the copied plugins.',
-			cls: 'vault-transfer-hint',
+			cls: 'lvt-hint',
 		});
 
 		new Setting(contentEl)
-			.setClass('vault-transfer-buttons')
+			.setClass('lvt-buttons')
 			.addButton((button) => button.setButtonText('Back').onClick(() => this.showChoice()))
 			.addButton((button) => {
 				confirm = button;
