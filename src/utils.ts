@@ -20,9 +20,11 @@ export function normalizeTags(raw: unknown): string[] {
 
 /**
  * Builds an `obsidian://open` link; `encodeURIComponent` also escapes `#`, `&` and `?`,
- * which `encodeURI` leaves in place and which break the link.
+ * which `encodeURI` leaves in place and which break the link. Parentheses and brackets
+ * are escaped because unbalanced ones end a markdown link early.
  */
 export function buildVaultLink(displayName: string, vaultName: string, pathInVault: string): string {
 	const file = pathInVault.replace(/\.md$/i, '');
-	return `[${displayName}](obsidian://open?vault=${encodeURIComponent(vaultName)}&file=${encodeURIComponent(file)})`;
+	const encode = (value: string) => encodeURIComponent(value).replace(/\(/g, '%28').replace(/\)/g, '%29');
+	return `[${displayName.replace(/[\\[\]]/g, '\\$&')}](obsidian://open?vault=${encode(vaultName)}&file=${encode(file)})`;
 }

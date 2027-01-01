@@ -45,7 +45,9 @@ Only `main.js`, `manifest.json` and `styles.css` are copied. A plugin's settings
 
 **Clean up target vaults:** turn on **Remove other plugins from target vaults** to also remove plugins from the chosen vaults that are not ticked in your list, for example experiments. Each vault's tab then has a red **Remove from …** list of every plugin that would be removed; untick any you want to keep (this plugin itself is listed but unticked). Plugins you are copying are never removed or reinstalled, so their settings stay. Removed plugins are moved, with their settings, into that vault's `.trash/removed-plugins <date>` folder and dropped from its list of enabled plugins. The option is off every time you open the screen.
 
-**Insert link to current note in other vaults** inserts links without copying, for notes that already exist in the other vaults.
+### Link to a note from another vault
+
+Run **Copy link to current note for other vaults** from the command palette, then paste into a note in another vault. You get a markdown link, `[Note](obsidian://open?vault=…&file=…)`, that opens the note in this vault. The link uses the vault's name and the note's path, so it stops working if you rename or move either.
 
 ## Files outside this vault
 
