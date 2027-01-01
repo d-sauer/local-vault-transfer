@@ -3,8 +3,8 @@ import type LocalVaultTransferPlugin from './main';
 import { FolderPromptModal, PluginCopyModal, PreviewModal, TargetChoice, TargetChoiceModal, TargetPickerModal } from './modals';
 import { copyPlugin, listInstalledPlugins, planPluginCopies, planPluginRemovals, removePlugins } from './plugins';
 import { TargetVault, targetName, TransferAction } from './settings';
-import { insertLinks, PlannedCopy, transfer } from './transfer';
-import { showNotice } from './utils';
+import { PlannedCopy, transfer } from './transfer';
+import { buildVaultLink, showNotice } from './utils';
 
 function requireTargets(plugin: LocalVaultTransferPlugin): TargetVault[] | null {
 	if (plugin.settings.targets.length === 0) {
@@ -15,9 +15,9 @@ function requireTargets(plugin: LocalVaultTransferPlugin): TargetVault[] | null 
 }
 
 /** Asks which vaults to use and whether to copy or move, remembering both and the preview toggle. */
-async function chooseTargets(plugin: LocalVaultTransferPlugin, items: TAbstractFile[], purpose: 'transfer' | 'link' = 'transfer'): Promise<TargetChoice | null> {
+async function chooseTargets(plugin: LocalVaultTransferPlugin, items: TAbstractFile[]): Promise<TargetChoice | null> {
 	if (!requireTargets(plugin)) return null;
-	const chosen = await new TargetPickerModal(plugin.app, plugin.settings, items, purpose).ask();
+	const chosen = await new TargetPickerModal(plugin.app, plugin.settings, items).ask();
 	if (chosen && chosen.targets.length > 0) {
 		plugin.settings.lastSelected = chosen.targets.map((target) => target.path);
 	}
@@ -93,6 +93,17 @@ export async function transferPlugins(plugin: LocalVaultTransferPlugin) {
 	showNotice(lines.join('\n'));
 }
 
+/** Copies a markdown link that opens this note in this vault, for pasting into a note in another vault. */
+async function copyNoteLink(plugin: LocalVaultTransferPlugin, file: TFile) {
+	const name = file.extension === 'md' ? file.basename : file.name;
+	try {
+		await navigator.clipboard.writeText(buildVaultLink(name, plugin.app.vault.getName(), file.path));
+		showNotice(`Link to "${name}" copied. Paste it into a note in another vault.`);
+	} catch (error) {
+		showNotice(`Error: Could not copy the link to ${file.path}:`, error);
+	}
+}
+
 export function addCommands(plugin: LocalVaultTransferPlugin) {
 	plugin.addCommand({
 		id: 'transfer-plugins-to-vaults',
@@ -123,16 +134,12 @@ export function addCommands(plugin: LocalVaultTransferPlugin) {
 	});
 
 	plugin.addCommand({
-		id: 'insert-link-to-note-in-vault',
-		name: 'Insert link to current note in other vaults',
-		editorCheckCallback: (checking, editor, ctx) => {
-			const file = ctx.file;
+		id: 'copy-note-link',
+		name: 'Copy link to current note for other vaults',
+		checkCallback: (checking) => {
+			const file = plugin.app.workspace.getActiveFile();
 			if (!file) return false;
-			if (!checking) {
-				void chooseTargets(plugin, [file], 'link').then((chosen) => {
-					if (chosen) insertLinks(editor, file, chosen.targets);
-				});
-			}
+			if (!checking) void copyNoteLink(plugin, file);
 			return true;
 		},
 	});

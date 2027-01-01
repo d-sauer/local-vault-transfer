@@ -260,7 +260,6 @@ export class TargetPickerModal extends PromiseModal<TargetChoice> {
 		app: App,
 		private settings: LocalVaultTransferSettings,
 		private items: TAbstractFile[],
-		private purpose: 'transfer' | 'link' = 'transfer',
 	) {
 		super(app);
 		const known = new Set(settings.targets.map((target) => target.path));
@@ -272,7 +271,7 @@ export class TargetPickerModal extends PromiseModal<TargetChoice> {
 		const { contentEl, settings } = this;
 		this.modalEl.addClass('lvt-picker');
 		const subject = this.items.length === 1 && this.items[0] ? describeItem(this.items[0]) : `${this.items.length} items`;
-		this.setTitle(this.purpose === 'link' ? `Link ${subject} to…` : `Transfer ${subject} to…`);
+		this.setTitle(`Transfer ${subject} to…`);
 
 		const rows = new ToggleRows(this.scope);
 		const list = contentEl.createDiv({ cls: 'lvt-targets' });
@@ -293,37 +292,22 @@ export class TargetPickerModal extends PromiseModal<TargetChoice> {
 			});
 		}
 
-		if (this.purpose === 'transfer') {
-			const preview = new Setting(contentEl).setName('Preview before transfer').setDesc('List every destination and conflict first; nothing is written until you confirm.');
-			preview.addToggle((toggle) => {
-				toggle.setValue(settings.preview).onChange((value) => {
-					settings.preview = value;
-				});
-				rows.add(preview, toggle);
+		const preview = new Setting(contentEl).setName('Preview before transfer').setDesc('List every destination and conflict first; nothing is written until you confirm.');
+		preview.addToggle((toggle) => {
+			toggle.setValue(settings.preview).onChange((value) => {
+				settings.preview = value;
 			});
-			const notes = contentEl.createDiv({ cls: 'lvt-hint' });
-			notes.createDiv({ text: actionNote(settings, 'copy') });
-			notes.createDiv({ text: actionNote(settings, 'move') });
-		}
+			rows.add(preview, toggle);
+		});
+		const notes = contentEl.createDiv({ cls: 'lvt-hint' });
+		notes.createDiv({ text: actionNote(settings, 'copy') });
+		notes.createDiv({ text: actionNote(settings, 'move') });
 
 		const done = (action: TransferAction) => {
 			this.settle({ targets: settings.targets.filter((target) => this.chosen.has(target.path)), action });
 			this.close();
 		};
-		if (this.purpose === 'link') {
-			const row = new Setting(contentEl).setClass('lvt-buttons');
-			row.addButton((button) => button.setButtonText('Cancel').onClick(() => this.close()));
-			row.addButton((button) => {
-				buttons = [button];
-				button.setButtonText('Insert links').setCta().onClick(() => done('copy'));
-			});
-			this.scope.register([], 'Enter', () => {
-				if (this.chosen.size > 0) done('copy');
-				return false;
-			});
-		} else {
-			buttons = addActionButtons(this, settings, done, null);
-		}
+		buttons = addActionButtons(this, settings, done, null);
 		refresh();
 	}
 }

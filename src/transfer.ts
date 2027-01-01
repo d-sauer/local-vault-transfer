@@ -1,9 +1,9 @@
 import { existsSync } from 'fs';
 import { access, copyFile, mkdir, writeFile } from 'fs/promises';
 import { posix as path } from 'path';
-import { App, Editor, FileSystemAdapter, parseYaml, stringifyYaml, TAbstractFile, TFile, TFolder } from 'obsidian';
+import { App, FileSystemAdapter, parseYaml, stringifyYaml, TAbstractFile, TFile, TFolder } from 'obsidian';
 import { normalizeFolder, TargetVault, targetName, TransferAction, LocalVaultTransferSettings } from './settings';
-import { buildVaultLink, normalizeTags, showNotice } from './utils';
+import { normalizeTags, showNotice } from './utils';
 import { attachmentFolderFor, isDirectory, matchFolder, readAttachmentSetting } from './vaults';
 
 export type TransferOutcome = 'copied' | 'skipped' | 'failed';
@@ -170,13 +170,6 @@ async function assignTag(app: App, file: TFile, tag: string) {
 	});
 }
 
-/** Links the original note to its copies, one line per target, labelled by vault when there are several. */
-function linkText(file: TFile, copies: Copy[]): string {
-	return copies
-		.map((copy) => buildVaultLink(copies.length > 1 ? `${file.basename} (${targetName(copy.target)})` : file.basename, targetName(copy.target), copy.pathInVault))
-		.join('\n');
-}
-
 /** Move trashes the original and Copy tags it, but only once every target has its copy. */
 async function finishOriginal(app: App, file: TFile, copies: Copy[], request: TransferRequest, action: TransferAction, deleteFile: boolean) {
 	if (!copies.every((copy) => copy.outcome === 'copied')) return;
@@ -266,13 +259,4 @@ export async function transfer(app: App, request: TransferRequest): Promise<void
 		lines.push('Originals of files not copied everywhere were left unchanged.');
 	}
 	showNotice(lines.join('\n'));
-}
-
-/** Inserts links at the cursor to where this note would be in each target, without copying. */
-export function insertLinks(editor: Editor, file: TFile, targets: TargetVault[]) {
-	const copies: Copy[] = targets.map((target) => {
-		const dir = matchFolder(target.path, parentDir(file)) ?? normalizeFolder(target.defaultFolder);
-		return { target, pathInVault: path.join(dir, file.name), outcome: 'copied' };
-	});
-	editor.replaceSelection(linkText(file, copies));
 }
